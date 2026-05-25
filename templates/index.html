@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>MNIST Digit Recognizer | AI Vision</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f0f4fa 0%, #e2e8f0 100%);
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        /* modern card container */
+        .container {
+            max-width: 620px;
+            width: 100%;
+            background: rgba(255,255,255,0.96);
+            backdrop-filter: blur(0px);
+            border-radius: 2.5rem;
+            box-shadow: 0 25px 45px -12px rgba(0,0,0,0.25), 0 8px 18px rgba(0,0,0,0.05);
+            padding: 2.2rem 2rem 2.5rem;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+
+        .container:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 32px 55px -14px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1e2b3c, #2c4c6e);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.6rem;
+            text-align: center;
+        }
+
+        .subhead {
+            text-align: center;
+            color: #5b6e8c;
+            font-weight: 500;
+            font-size: 0.95rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid #e2edf2;
+            display: inline-block;
+            width: auto;
+            margin-left: auto;
+            margin-right: auto;
+            padding-bottom: 0.6rem;
+        }
+
+        /* file upload area */
+        .upload-area {
+            background: #f9fcff;
+            border-radius: 1.8rem;
+            border: 2px dashed #b9d0e7;
+            transition: all 0.2s;
+            margin-bottom: 1.8rem;
+            cursor: pointer;
+            padding: 1.2rem;
+            text-align: center;
+        }
+
+        .upload-area:hover {
+            border-color: #3b82f6;
+            background: #f0f6fe;
+        }
+
+        .file-label {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            font-weight: 500;
+            color: #2c3e66;
+            cursor: pointer;
+        }
+
+        .file-label svg {
+            opacity: 0.7;
+            transition: transform 0.2s;
+        }
+
+        .upload-area:hover .file-label svg {
+            transform: scale(1.05);
+            opacity: 1;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-name {
+            font-size: 0.85rem;
+            background: #eef3fc;
+            padding: 0.3rem 1rem;
+            border-radius: 40px;
+            color: #1f4a7c;
+            max-width: 90%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* predict button */
+        button {
+            background: linear-gradient(105deg, #1f3a4b, #1e4a6e);
+            border: none;
+            width: 100%;
+            padding: 1rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: white;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: all 0.25s;
+            box-shadow: 0 6px 14px rgba(28, 65, 94, 0.25);
+            letter-spacing: 0.3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 0.5rem;
+        }
+
+        button:hover {
+            background: linear-gradient(105deg, #14313f, #123b57);
+            transform: scale(0.98);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        button:active {
+            transform: scale(0.96);
+        }
+
+        /* result card */
+        .result-card {
+            margin-top: 2.2rem;
+            background: #f1f8fe;
+            border-radius: 2rem;
+            padding: 1.5rem;
+            text-align: center;
+            border-left: 6px solid #2c7cb6;
+            transition: all 0.3s;
+            animation: fadeSlideUp 0.4s ease-out;
+        }
+
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(15px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .prediction-digit {
+            font-size: 4.2rem;
+            font-weight: 800;
+            background: linear-gradient(145deg, #1f5a8e, #062c44);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: 4px;
+            margin: 0.2rem 0;
+        }
+
+        .confidence-bar-container {
+            background: #e0e9f2;
+            border-radius: 40px;
+            height: 12px;
+            width: 100%;
+            margin: 1rem 0 0.8rem;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            background: linear-gradient(90deg, #2c9b6e, #1eb3b3);
+            width: 0%;
+            height: 100%;
+            border-radius: 40px;
+            transition: width 0.55s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+
+        .confidence-text {
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: #1c5a7a;
+            margin-top: 0.5rem;
+        }
+
+        hr {
+            margin: 1rem 0;
+            border: none;
+            height: 1px;
+            background: linear-gradient(to right, #cbdde9, transparent);
+        }
+
+        .footnote {
+            font-size: 0.75rem;
+            text-align: center;
+            color: #7a8aa3;
+            margin-top: 1.6rem;
+        }
+
+        /* responsive */
+        @media (max-width: 500px) {
+            .container {
+                padding: 1.5rem;
+            }
+            h1 {
+                font-size: 1.8rem;
+            }
+            .prediction-digit {
+                font-size: 3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>✧ Digit Recognition AI ✧</h1>
+    <div style="text-align: center;">
+        <div class="subhead">MNIST · Neural Vision</div>
+    </div>
+
+    <form method="POST" enctype="multipart/form-data" id="uploadForm">
+        <!-- custom file input -->
+        <div class="upload-area" id="dropZone">
+            <label for="imageInput" class="file-label">
+                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 16L12 8M12 8L15 11M12 8L9 11" stroke="#2c5a7a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <rect x="4" y="4" width="16" height="16" rx="3" stroke="#2c5a7a" stroke-width="1.5" stroke-dasharray="2 2"/>
+                    <circle cx="17.5" cy="7.5" r="1.5" fill="#3b82f6" stroke="white" stroke-width="1"/>
+                </svg>
+                <span style="font-size: 1rem;">📂 Choose or drop image</span>
+                <span class="file-name" id="fileNameDisplay">PNG / JPG · MNIST style</span>
+            </label>
+            <input type="file" name="image" id="imageInput" accept="image/png, image/jpeg, image/jpg, image/bmp" required>
+        </div>
+
+        <button type="submit">
+            <span>🔍</span> Predict digit
+        </button>
+    </form>
+
+    {% if prediction is not none %}
+    <div class="result-card">
+        <div style="font-weight: 500; opacity: 0.8;">🤖 AI prediction</div>
+        <div class="prediction-digit">{{ prediction }}</div>
+        <div class="confidence-bar-container">
+            <div class="confidence-fill" id="confidenceFill" style="width: {{ confidence * 100 }}%;"></div>
+        </div>
+        <div class="confidence-text">
+            Confidence: <strong>{{ "%.2f"|format(confidence * 100) }}%</strong>
+        </div>
+        <hr />
+        <div style="font-size: 0.85rem; color: #317399;">
+            ⚡ trained on MNIST handwritten digits
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="footnote">
+        Upload a clean handwritten digit · supports PNG, JPG
+    </div>
+</div>
+
+<script>
+    // polish UX: show selected file name, drag & drop visual feedback
+    const fileInput = document.getElementById('imageInput');
+    const fileNameSpan = document.getElementById('fileNameDisplay');
+    const dropZone = document.getElementById('dropZone');
+    const form = document.getElementById('uploadForm');
+
+    if (fileInput) {
+        fileInput.addEventListener('change', function(e) {
+            if (fileInput.files.length > 0) {
+                const name = fileInput.files[0].name;
+                fileNameSpan.innerHTML = `📎 ${name.length > 28 ? name.substr(0, 25) + '...' : name}`;
+                fileNameSpan.style.background = "#d9eafb";
+            } else {
+                fileNameSpan.innerHTML = `PNG / JPG · MNIST style`;
+                fileNameSpan.style.background = "#eef3fc";
+            }
+        });
+    }
+
+    // drag & drop enhancement (optional but improves design feel)
+    if (dropZone) {
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, highlight, false);
+        });
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, unhighlight, false);
+        });
+        function highlight() {
+            dropZone.style.borderColor = '#3b82f6';
+            dropZone.style.background = '#ecf5ff';
+        }
+        function unhighlight() {
+            dropZone.style.borderColor = '#b9d0e7';
+            dropZone.style.background = '#f9fcff';
+        }
+        dropZone.addEventListener('drop', handleDrop, false);
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length) {
+                fileInput.files = files;
+                const event = new Event('change', { bubbles: true });
+                fileInput.dispatchEvent(event);
+            }
+        }
+    }
+
+    // if confidence fill is present, ensure smooth width on load (just for show)
+    window.addEventListener('DOMContentLoaded', () => {
+        const fillBar = document.getElementById('confidenceFill');
+        if (fillBar) {
+            const width = fillBar.style.width;
+            if (width && width !== '0%') {
+                // force reflow for smooth animation
+                fillBar.style.transition = 'width 0.55s cubic-bezier(0.2, 0.9, 0.4, 1.1)';
+            }
+        }
+    });
+</script>
+</body>
+</html>
